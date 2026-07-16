@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Die neun Sphären des Syndromkonzepts</title>
+  <style>
+    :root{
+      --ink:#1e2630; --muted:#5b6673; --panel:#ffffff; --bg:#f3f6f8;
+      --ok:#167a3f; --ok-bg:#e7f7ee; --bad:#b3261e; --bad-bg:#fdecea;
+      --focus:#0b57d0;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink)}
+    .app{max-width:1180px;margin:0 auto;padding:18px}
+    header,.panel{background:var(--panel);border-radius:16px;box-shadow:0 4px 18px rgba(20,35,50,.08)}
+    header{padding:20px;margin-bottom:16px}
+    h1{font-size:clamp(1.45rem,2.4vw,2.1rem);margin:0 0 8px}
+    h2{font-size:1.05rem;margin:0 0 6px}
+    p{line-height:1.45;margin:6px 0}
+    .goal{border-left:5px solid var(--focus);padding:10px 12px;background:#eef4ff;border-radius:8px;margin-top:12px}
+    .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+    button{border:0;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer;background:#22364a;color:#fff}
+    button.secondary{background:#e9eef3;color:#22364a}
+    button:focus-visible,.card:focus-visible,.sphere:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+    .progress{font-weight:700;margin-left:auto}
+    .bar{height:10px;background:#e6ebef;border-radius:999px;overflow:hidden;min-width:180px}
+    .bar>span{display:block;height:100%;width:0;background:var(--ok);transition:width .25s ease}
+    .layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(280px,.8fr);gap:16px}
+    .panel{padding:16px}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .sphere{min-height:188px;border-radius:14px;padding:12px;border:3px solid transparent;position:relative;display:flex;flex-direction:column;transition:.18s}
+    .sphere.dragover,.sphere.selected-target{border-color:#233b57;transform:translateY(-2px)}
+    .sphere h3{font-size:1rem;text-align:center;margin:0 0 10px}
+    .drop-note{font-size:.82rem;text-align:center;color:rgba(0,0,0,.6);margin:auto 0}
+    .placed{margin-top:auto;display:flex;flex-direction:column;gap:7px}
+    .placed-item{background:rgba(255,255,255,.93);border:1px solid rgba(0,0,0,.25);border-radius:8px;padding:8px;font-size:.9rem;line-height:1.25}
+    .cards{display:flex;flex-direction:column;gap:9px}
+    .card{background:#fff;border:2px solid #cbd4dc;border-radius:10px;padding:11px;cursor:grab;line-height:1.35;user-select:none}
+    .card:hover{border-color:#6a7d90}
+    .card.selected{border-color:var(--focus);box-shadow:0 0 0 3px rgba(11,87,208,.16)}
+    .card.good{border-color:var(--ok);background:var(--ok-bg)}
+    .card.bad{border-color:var(--bad);background:var(--bad-bg);animation:shake .25s linear}
+    .status{min-height:44px;padding:10px 12px;border-radius:10px;background:#eef1f4;margin-bottom:12px}
+    .status.ok{background:var(--ok-bg);color:#0f5d30}
+    .status.bad{background:var(--bad-bg);color:#8f1b16}
+    .complete{display:none;margin-top:14px;background:var(--ok-bg);color:#0f5d30;border:2px solid #86c69e;padding:14px;border-radius:12px;font-weight:700}
+    .complete.show{display:block}
+    .hintline{font-size:.9rem;color:var(--muted);margin-top:8px}
+    footer{font-size:.78rem;color:var(--muted);text-align:center;padding:14px}
+    @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+    @media(max-width:860px){
+      .layout{grid-template-columns:1fr}
+      .grid{grid-template-columns:repeat(2,1fr)}
+      .progress{margin-left:0;width:100%}
+    }
+    @media(max-width:540px){
+      .app{padding:10px}
+      .grid{grid-template-columns:1fr}
+      .sphere{min-height:150px}
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Die neun Sphären des Syndromkonzepts</h1>
+    <p><strong>Arbeitsauftrag:</strong> Ordne jede Definition der passenden Sphäre zu. Ziehe eine Karte in ein Feld – oder tippe zuerst auf eine Karte und danach auf das passende Feld.</p>
+    <div class="goal"><strong>Lernziel:</strong> Du kannst die neun Sphären erklären und voneinander unterscheiden.</div>
+    <div class="toolbar">
+      <button id="resetBtn" class="secondary">Neu starten</button>
+      <div class="progress"><span id="progressText">0 von 9 richtig</span></div>
+      <div class="bar" aria-label="Fortschritt"><span id="progressBar"></span></div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <section class="panel">
+      <div id="status" class="status" role="status">Wähle eine Definitionskarte aus.</div>
+      <div id="sphereGrid" class="grid"></div>
+      <div id="complete" class="complete">Sehr gut! Du kennst nun die neun Sphären des Syndromkonzepts.</div>
+    </section>
+
+    <aside class="panel">
+      <h2>Definitionskarten</h2>
+      <p class="hintline">Tipp: Frage dich, ob es um Natur, Menschen, Wirtschaft, Politik oder Technik geht.</p>
+      <div id="cardPool" class="cards"></div>
+    </aside>
+  </div>
+  <footer>Inhaltliche Grundlage: Syndromkonzept und Unterrichtsmaterial zum Sandabbau.</footer>
+</div>
+
+<script>
+/* Lehrpersonen können Definitionen, Titel und Farben in diesem Array anpassen. */
+const spheres = [
+  {id:"biosphaere", title:"Biosphäre", color:"#74c0df", definition:"Pflanzen, Tiere, andere Lebewesen und ihre Lebensräume."},
+  {id:"atmosphaere", title:"Atmosphäre", color:"#e86da6", definition:"Die Lufthülle der Erde sowie Wetter, Klima und Treibhausgase."},
+  {id:"hydrosphaere", title:"Hydrosphäre", color:"#fff184", definition:"Das gesamte Wasser der Erde: Meere, Flüsse, Seen und Grundwasser."},
+  {id:"bevoelkerung", title:"Bevölkerung", color:"#97bf7c", definition:"Menschen, ihre Verteilung, ihre Siedlungen und ihre Lebensbedingungen."},
+  {id:"pedosphaere", title:"Pedosphäre", color:"#aaa794", definition:"Böden und die oberste belebte Schicht der Erdoberfläche."},
+  {id:"wirtschaft", title:"Wirtschaft", color:"#9b87a9", definition:"Produktion, Handel, Arbeit, Einkommen, Preise und wirtschaftliche Nutzung."},
+  {id:"psychosozial", title:"Psychosoziale Sphäre", color:"#df7d5d", definition:"Gesundheit, Sicherheit, Wohlbefinden, Wahrnehmungen und Ängste von Menschen."},
+  {id:"organisation", title:"Gesellschaftliche Organisation", color:"#72b6b5", definition:"Politik, Gesetze, staatliche Regeln, Macht, Institutionen und gesellschaftliche Ordnung."},
+  {id:"technik", title:"Wissenschaft / Technik", color:"#e4a576", definition:"Wissen, Forschung, Maschinen, Verfahren, Baustoffe und technische Anwendungen."}
+];
+
+const storageKey = "syndrom_sphaeren_v1";
+let selectedCard = null;
+let solved = JSON.parse(localStorage.getItem(storageKey) || "{}");
+
+const grid = document.getElementById("sphereGrid");
+const pool = document.getElementById("cardPool");
+const statusBox = document.getElementById("status");
+
+function shuffle(arr){
+  const copy=[...arr];
+  for(let i=copy.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [copy[i],copy[j]]=[copy[j],copy[i]];
+  }
+  return copy;
+}
+
+function build(){
+  grid.innerHTML="";
+  pool.innerHTML="";
+  spheres.forEach(s=>{
+    const el=document.createElement("div");
+    el.className="sphere";
+    el.dataset.id=s.id;
+    el.tabIndex=0;
+    el.style.background=s.color;
+    el.innerHTML=`<h3>${s.title}</h3><div class="drop-note">Definition hier ablegen</div><div class="placed"></div>`;
+    el.addEventListener("dragover",e=>{e.preventDefault();el.classList.add("dragover")});
+    el.addEventListener("dragleave",()=>el.classList.remove("dragover"));
+    el.addEventListener("drop",e=>{
+      e.preventDefault(); el.classList.remove("dragover");
+      const id=e.dataTransfer.getData("text/plain");
+      check(id,s.id);
+    });
+    el.addEventListener("click",()=>{ if(selectedCard) check(selectedCard,s.id); });
+    el.addEventListener("keydown",e=>{ if((e.key==="Enter"||e.key===" ")&&selectedCard){e.preventDefault();check(selectedCard,s.id);} });
+    grid.appendChild(el);
+  });
+
+  shuffle(spheres).forEach(s=>{
+    if(!solved[s.id]) addCard(s);
+  });
+  restorePlaced();
+  updateProgress();
+}
+
+function addCard(s){
+  const c=document.createElement("div");
+  c.className="card";
+  c.id="card-"+s.id;
+  c.dataset.id=s.id;
+  c.draggable=true;
+  c.tabIndex=0;
+  c.textContent=s.definition;
+  c.addEventListener("dragstart",e=>{e.dataTransfer.setData("text/plain",s.id);selectCard(s.id);});
+  c.addEventListener("click",()=>selectCard(s.id));
+  c.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectCard(s.id);}});
+  pool.appendChild(c);
+}
+
+function selectCard(id){
+  selectedCard=id;
+  document.querySelectorAll(".card").forEach(c=>c.classList.toggle("selected",c.dataset.id===id));
+  document.querySelectorAll(".sphere").forEach(s=>s.classList.add("selected-target"));
+  statusBox.className="status";
+  statusBox.textContent="Wähle nun die passende Sphäre.";
+}
+
+function check(cardId,sphereId){
+  const card=document.getElementById("card-"+cardId);
+  if(!card) return;
+  if(cardId===sphereId){
+    card.classList.remove("bad"); card.classList.add("good");
+    statusBox.className="status ok";
+    statusBox.textContent="Richtig zugeordnet.";
+    setTimeout(()=>{
+      solved[cardId]=sphereId;
+      localStorage.setItem(storageKey,JSON.stringify(solved));
+      selectedCard=null;
+      document.querySelectorAll(".sphere").forEach(s=>s.classList.remove("selected-target"));
+      card.remove();
+      restorePlaced();
+      updateProgress();
+    },300);
+  }else{
+    card.classList.remove("good"); card.classList.add("bad");
+    statusBox.className="status bad";
+    statusBox.textContent="Noch nicht richtig – lies die Definition nochmals genau.";
+    setTimeout(()=>card.classList.remove("bad"),500);
+  }
+}
+
+function restorePlaced(){
+  document.querySelectorAll(".placed").forEach(p=>p.innerHTML="");
+  Object.keys(solved).forEach(id=>{
+    const s=spheres.find(x=>x.id===id);
+    const target=document.querySelector(`.sphere[data-id="${solved[id]}"] .placed`);
+    if(s&&target){
+      const item=document.createElement("div");
+      item.className="placed-item";
+      item.textContent=s.definition;
+      target.appendChild(item);
+    }
+  });
+}
+
+function updateProgress(){
+  const n=Object.keys(solved).length;
+  document.getElementById("progressText").textContent=`${n} von ${spheres.length} richtig`;
+  document.getElementById("progressBar").style.width=`${(n/spheres.length)*100}%`;
+  document.getElementById("complete").classList.toggle("show",n===spheres.length);
+}
+
+document.getElementById("resetBtn").addEventListener("click",()=>{
+  if(confirm("Möchtest du die Aufgabe wirklich neu starten?")){
+    solved={}; selectedCard=null; localStorage.removeItem(storageKey); build();
+    statusBox.className="status"; statusBox.textContent="Wähle eine Definitionskarte aus.";
+  }
+});
+
+build();
+</script>
+</body>
+</html>

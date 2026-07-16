@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sandabbau: Auswirkungen zuordnen</title>
+  <style>
+    :root{--ink:#1e2630;--muted:#5d6873;--bg:#f3f6f8;--panel:#fff;--ok:#167a3f;--okbg:#e7f7ee;--bad:#b3261e;--badbg:#fdecea;--focus:#0b57d0}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink)}
+    .app{max-width:1280px;margin:auto;padding:16px}
+    header,.panel{background:var(--panel);border-radius:16px;box-shadow:0 4px 18px rgba(20,35,50,.08)}
+    header{padding:20px;margin-bottom:16px}
+    h1{font-size:clamp(1.4rem,2.4vw,2.05rem);margin:0 0 8px}
+    h2{font-size:1.05rem;margin:0 0 8px}
+    p{line-height:1.45;margin:6px 0}
+    .goal{border-left:5px solid var(--focus);padding:10px 12px;background:#eef4ff;border-radius:8px;margin-top:12px}
+    .toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:14px}
+    button,select{font:inherit;border-radius:10px;padding:9px 12px}
+    button{border:0;background:#22364a;color:#fff;font-weight:700;cursor:pointer}
+    button.secondary{background:#e9eef3;color:#22364a}
+    button.warn{background:#7b4f00}
+    button:disabled{opacity:.45;cursor:not-allowed}
+    select{border:2px solid #cbd4dc;background:#fff}
+    button:focus-visible,select:focus-visible,.card:focus-visible,.sphere:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+    .progress{font-weight:700;margin-left:auto}
+    .bar{height:10px;background:#e6ebef;border-radius:999px;overflow:hidden;min-width:180px}
+    .bar span{display:block;height:100%;background:var(--ok);width:0;transition:width .25s}
+    .layout{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(310px,.8fr);gap:16px}
+    .panel{padding:16px}
+    .status{min-height:46px;border-radius:10px;background:#eef1f4;padding:11px 12px;margin-bottom:12px}
+    .status.ok{background:var(--okbg);color:#0f5d30}
+    .status.bad{background:var(--badbg);color:#8f1b16}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .sphere{min-height:220px;border-radius:14px;padding:11px;border:3px solid transparent;display:flex;flex-direction:column;transition:.18s}
+    .sphere.dragover,.sphere.selected-target{border-color:#22364a;transform:translateY(-2px)}
+    .sphere h3{text-align:center;font-size:1rem;margin:0 0 8px}
+    .counter{text-align:center;font-size:.82rem;background:rgba(255,255,255,.72);border-radius:999px;padding:4px 7px;margin:0 auto 8px}
+    .results{display:flex;flex-direction:column;gap:6px;margin-top:auto}
+    .result-chip{background:rgba(255,255,255,.93);border:1px solid rgba(0,0,0,.22);border-radius:8px;padding:6px;font-size:.78rem;line-height:1.2}
+    .cards{display:flex;flex-direction:column;gap:9px;max-height:720px;overflow:auto;padding-right:4px}
+    .card{background:#fff;border:2px solid #cbd4dc;border-radius:10px;padding:10px;cursor:grab;user-select:none;line-height:1.3}
+    .card small{display:block;color:var(--muted);margin-top:5px}
+    .card.selected{border-color:var(--focus);box-shadow:0 0 0 3px rgba(11,87,208,.16)}
+    .card.good{border-color:var(--ok);background:var(--okbg)}
+    .card.bad{border-color:var(--bad);background:var(--badbg);animation:shake .25s linear}
+    .complete{display:none;margin-top:14px;background:var(--okbg);color:#0f5d30;border:2px solid #86c69e;padding:14px;border-radius:12px;font-weight:700}
+    .complete.show{display:block}
+    .legend{font-size:.85rem;color:var(--muted);margin:8px 0 12px}
+    footer{font-size:.78rem;color:var(--muted);text-align:center;padding:14px}
+    @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+    @media(max-width:920px){.layout{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr)}.progress{margin-left:0;width:100%}}
+    @media(max-width:560px){.app{padding:10px}.grid{grid-template-columns:1fr}.sphere{min-height:160px}.cards{max-height:none}}
+  </style>
+</head>
+<body>
+<div class="app">
+<header>
+  <h1>Sandabbau: Auswirkungen den Sphären zuordnen</h1>
+  <p><strong>Arbeitsauftrag:</strong> Ordne jede Aussage einer fachlich passenden Sphäre zu. Ziehe die Karte in ein Feld – oder tippe zuerst auf eine Karte und danach auf das Feld.</p>
+  <div class="goal"><strong>Lernziel:</strong> Du kannst Ursachen, Folgen und Verflechtungen des Sandabbaus den neun Sphären des Syndromkonzepts zuordnen.</div>
+  <div class="toolbar">
+    <label for="mode"><strong>Aufgabenniveau:</strong></label>
+    <select id="mode">
+      <option value="core">Grundaufgabe</option>
+      <option value="extended">Erweiterte Aufgabe</option>
+    </select>
+    <button id="applyMode">Aufgabe laden</button>
+    <button id="hintBtn" class="secondary">Hinweis</button>
+    <button id="solutionBtn" class="warn" disabled>Lösung anzeigen</button>
+    <button id="resetBtn" class="secondary">Neu starten</button>
+    <div class="progress" id="progressText">0 von 0 richtig</div>
+    <div class="bar"><span id="progressBar"></span></div>
+  </div>
+</header>
+
+<div class="layout">
+  <section class="panel">
+    <div id="status" class="status" role="status">Wähle eine Karte aus.</div>
+    <div id="sphereGrid" class="grid"></div>
+    <div id="complete" class="complete">Du hast alle Auswirkungen des Sandabbaus den passenden Sphären zugeordnet.</div>
+  </section>
+  <aside class="panel">
+    <h2>Karten</h2>
+    <div class="legend">Mehrdeutige Aussagen können je nach Formulierung mehr als einer Sphäre zugeordnet werden.</div>
+    <div id="cardPool" class="cards"></div>
+  </aside>
+</div>
+<footer>Inhaltliche Grundlage: Lösungsvorlage zum Wirkungsgefüge und Sandraubsyndrom.</footer>
+</div>
+
+<script>
+const spheres=[
+  {id:"biosphaere",title:"Biosphäre",color:"#74c0df"},
+  {id:"atmosphaere",title:"Atmosphäre",color:"#e86da6"},
+  {id:"hydrosphaere",title:"Hydrosphäre",color:"#fff184"},
+  {id:"bevoelkerung",title:"Bevölkerung",color:"#97bf7c"},
+  {id:"pedosphaere",title:"Pedosphäre",color:"#aaa794"},
+  {id:"wirtschaft",title:"Wirtschaft",color:"#9b87a9"},
+  {id:"psychosozial",title:"Psychosoziale Sphäre",color:"#df7d5d"},
+  {id:"organisation",title:"Gesellschaftliche Organisation",color:"#72b6b5"},
+  {id:"technik",title:"Wissenschaft / Technik",color:"#e4a576"}
+];
+
+/* accepted: alle fachlich zulässigen Sphären. core:false = nur in der erweiterten Aufgabe. */
+const cards=[
+  {id:"c01",text:"Lebensraumverlust für Tiere und Pflanzen",accepted:["biosphaere"],core:true,hint:"Hier geht es um Lebewesen und ihre Lebensräume."},
+  {id:"c02",text:"Übernutzung natürlicher Ressourcen",accepted:["biosphaere"],core:true,hint:"Überlege, welche Sphäre natürliche Lebensgrundlagen und Lebewesen umfasst."},
+  {id:"c03",text:"Ausstoss von Treibhausgasen durch Betonherstellung und Klimawandel",accepted:["atmosphaere"],core:true,hint:"Treibhausgase verändern Luft und Klima."},
+  {id:"c04",text:"Meeresspiegelanstieg",accepted:["hydrosphaere"],core:true,hint:"Der Meeresspiegel gehört zum Wasserhaushalt der Erde."},
+  {id:"c05",text:"Sedimenteintrag",accepted:["hydrosphaere"],core:true,hint:"Sedimente werden hier vor allem in Gewässer eingetragen."},
+  {id:"c06",text:"Versalzung des Grundwassers",accepted:["hydrosphaere"],core:true,hint:"Grundwasser ist Teil des gesamten Wassers der Erde."},
+  {id:"c07",text:"Verlust von Siedlungsflächen",accepted:["bevoelkerung"],core:true,hint:"Siedlungsflächen betreffen Wohnorte und Lebensräume der Menschen."},
+  {id:"c08",text:"Schaffung von Einkommen",accepted:["bevoelkerung","wirtschaft"],core:true,hint:"Denke an Lebensbedingungen der Menschen und an wirtschaftliche Folgen."},
+  {id:"c09",text:"Erosion",accepted:["pedosphaere"],core:true,hint:"Erosion bedeutet Abtragung von Boden oder Landoberfläche."},
+  {id:"c10",text:"Abbau des Sands",accepted:["pedosphaere","wirtschaft"],core:true,hint:"Der Rohstoff wird aus Boden, Flussbett oder Küstenraum entnommen."},
+  {id:"c11",text:"Küstenschwund",accepted:["pedosphaere","hydrosphaere"],core:true,hint:"Hier verändern sich Landoberfläche und Küstenraum."},
+  {id:"c12",text:"Weltweite Handelsketten",accepted:["wirtschaft"],core:true,hint:"Handel und Warenströme gehören zur Wirtschaft."},
+  {id:"c13",text:"Beeinträchtigung des Tourismus",accepted:["wirtschaft"],core:true,hint:"Tourismus ist ein Wirtschaftsbereich."},
+  {id:"c14",text:"Beeinträchtigung der Fischerei",accepted:["wirtschaft","biosphaere"],core:true,hint:"Die Aussage betont eine Erwerbsgrundlage, kann aber auch ökologische Bezüge haben."},
+  {id:"c15",text:"Sand als Exportgut",accepted:["wirtschaft"],core:true,hint:"Export bezeichnet grenzüberschreitenden Handel."},
+  {id:"c16",text:"Gefahr für Leib und Leben der Sandräuber",accepted:["psychosozial"],core:true,hint:"Hier geht es um Gesundheit, Sicherheit und persönliches Wohlergehen."},
+  {id:"c17",text:"Abhängigkeit von irregulären globalen Handelsketten",accepted:["psychosozial","wirtschaft","organisation"],core:true,hint:"Die Aussage verbindet Abhängigkeit, Handel und fehlende Regeln."},
+  {id:"c18",text:"Korruption",accepted:["organisation"],core:true,hint:"Korruption betrifft staatliche Regeln, Macht und Institutionen."},
+  {id:"c19",text:"Veränderung der Einkommensquellen",accepted:["organisation","wirtschaft","bevoelkerung"],core:true,hint:"Hier verändern sich gesellschaftliche und wirtschaftliche Lebensgrundlagen."},
+  {id:"c20",text:"Bereitstellung eines Rohstoffs für Bau und Technik",accepted:["technik","wirtschaft"],core:true,hint:"Der Sand wird für technische Produkte und Bauverfahren verwendet."},
+
+  {id:"e01",text:"Gesundheitsrisiken für Arbeitskräfte",accepted:["psychosozial"],core:false,hint:"Gesundheit und Sicherheit gehören zur psychosozialen Sphäre."},
+  {id:"e02",text:"Gefährdung der lokalen Bevölkerung durch fehlenden Küstenschutz",accepted:["bevoelkerung","psychosozial"],core:false,hint:"Betroffen sind Menschen, ihre Sicherheit und ihre Siedlungsräume."},
+  {id:"e03",text:"Fehlender Küstenschutz durch Sandschwund",accepted:["pedosphaere","hydrosphaere","bevoelkerung"],core:false,hint:"Die Aussage verbindet Küstenraum, Wasser und Schutz von Siedlungen."},
+  {id:"e04",text:"Versalzung von Böden",accepted:["pedosphaere"],core:false,hint:"Versalzte Böden gehören zur Pedosphäre."},
+  {id:"e05",text:"Zerstörung ökologisch sensibler Gebiete",accepted:["biosphaere"],core:false,hint:"Ökologisch sensible Gebiete sind Lebensräume von Pflanzen und Tieren."},
+  {id:"e06",text:"Fehlende Steuereinnahmen durch illegalen Sandabbau",accepted:["wirtschaft","organisation"],core:false,hint:"Steuereinnahmen betreffen Wirtschaft und staatliche Organisation."},
+  {id:"e07",text:"Illegaler und nicht regulierter Sandabbau",accepted:["organisation"],core:false,hint:"Fehlende Regeln und Rechtsdurchsetzung gehören zur gesellschaftlichen Organisation."},
+  {id:"e08",text:"Internationale schattenwirtschaftliche Handelsketten",accepted:["wirtschaft","organisation"],core:false,hint:"Hier geht es um Handel ausserhalb regulierter staatlicher Strukturen."},
+  {id:"e09",text:"Hoher Sandbedarf der Bauwirtschaft",accepted:["wirtschaft","technik"],core:false,hint:"Der Bedarf entsteht durch Bauen, Produktion und technische Nutzung."},
+  {id:"e10",text:"Verwendung von Sand für Beton, Glas und Porzellan",accepted:["technik","wirtschaft"],core:false,hint:"Die Aussage nennt technische Produkte und ihre Herstellung."}
+];
+
+let mode=localStorage.getItem("sand_mode_v1")||"core";
+document.getElementById("mode").value=mode;
+let state=JSON.parse(localStorage.getItem("sand_assign_v1_"+mode)||'{"solved":{},"fails":0,"cardFails":{}}');
+let selected=null;
+const grid=document.getElementById("sphereGrid"), pool=document.getElementById("cardPool"), statusBox=document.getElementById("status");
+
+function activeCards(){return cards.filter(c=>mode==="extended"||c.core);}
+function shuffle(a){const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;}
+function save(){localStorage.setItem("sand_assign_v1_"+mode,JSON.stringify(state));}
+function esc(s){return s.replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]));}
+
+function build(){
+  grid.innerHTML="";pool.innerHTML="";
+  spheres.forEach(s=>{
+    const el=document.createElement("div");
+    el.className="sphere";el.dataset.id=s.id;el.tabIndex=0;el.style.background=s.color;
+    el.innerHTML=`<h3>${s.title}</h3><div class="counter" id="count-${s.id}">0 richtig</div><div class="results"></div>`;
+    el.addEventListener("dragover",e=>{e.preventDefault();el.classList.add("dragover")});
+    el.addEventListener("dragleave",()=>el.classList.remove("dragover"));
+    el.addEventListener("drop",e=>{e.preventDefault();el.classList.remove("dragover");check(e.dataTransfer.getData("text/plain"),s.id)});
+    el.addEventListener("click",()=>{if(selected)check(selected,s.id)});
+    el.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&selected){e.preventDefault();check(selected,s.id)}});
+    grid.appendChild(el);
+  });
+  shuffle(activeCards()).forEach(c=>{if(!state.solved[c.id])addCard(c)});
+  restore();
+  update();
+}
+
+function addCard(c){
+  const el=document.createElement("div");
+  el.className="card";el.id="card-"+c.id;el.dataset.id=c.id;el.tabIndex=0;el.draggable=true;
+  el.innerHTML=`${esc(c.text)}<small>${c.core?"Kernkarte":"Zusatzkarte"}</small>`;
+  el.addEventListener("dragstart",e=>{e.dataTransfer.setData("text/plain",c.id);select(c.id)});
+  el.addEventListener("click",()=>select(c.id));
+  el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();select(c.id)}});
+  pool.appendChild(el);
+}
+function select(id){
+  selected=id;
+  document.querySelectorAll(".card").forEach(c=>c.classList.toggle("selected",c.dataset.id===id));
+  document.querySelectorAll(".sphere").forEach(s=>s.classList.add("selected-target"));
+  statusBox.className="status";statusBox.textContent="Wähle nun eine passende Sphäre.";
+}
+function check(cardId,sphereId){
+  const c=cards.find(x=>x.id===cardId), el=document.getElementById("card-"+cardId);
+  if(!c||!el)return;
+  if(c.accepted.includes(sphereId)){
+    el.classList.add("good");
+    statusBox.className="status ok";statusBox.textContent="Richtig zugeordnet.";
+    setTimeout(()=>{
+      state.solved[cardId]=sphereId;save();selected=null;el.remove();
+      document.querySelectorAll(".sphere").forEach(s=>s.classList.remove("selected-target"));
+      restore();update();
+    },300);
+  }else{
+    state.fails++;state.cardFails[cardId]=(state.cardFails[cardId]||0)+1;save();
+    el.classList.add("bad");statusBox.className="status bad";
+    statusBox.textContent=(state.cardFails[cardId]>=2)?c.hint:"Noch nicht richtig – prüfe, welcher Bereich hauptsächlich betroffen ist.";
+    setTimeout(()=>el.classList.remove("bad"),500);
+    update();
+  }
+}
+function restore(){
+  document.querySelectorAll(".results").forEach(x=>x.innerHTML="");
+  const counts={};
+  Object.entries(state.solved).forEach(([cid,sid])=>{
+    const c=cards.find(x=>x.id===cid), target=document.querySelector(`.sphere[data-id="${sid}"] .results`);
+    if(c&&target){const chip=document.createElement("div");chip.className="result-chip";chip.textContent=c.text;target.appendChild(chip);counts[sid]=(counts[sid]||0)+1;}
+  });
+  spheres.forEach(s=>document.getElementById("count-"+s.id).textContent=`${counts[s.id]||0} richtig`);
+}
+function update(){
+  const total=activeCards().length,n=Object.keys(state.solved).filter(id=>activeCards().some(c=>c.id===id)).length;
+  document.getElementById("progressText").textContent=`${n} von ${total} richtig`;
+  document.getElementById("progressBar").style.width=(total?100*n/total:0)+"%";
+  document.getElementById("solutionBtn").disabled=state.fails<2;
+  document.getElementById("complete").classList.toggle("show",n===total&&total>0);
+}
+document.getElementById("hintBtn").addEventListener("click",()=>{
+  if(!selected){statusBox.className="status";statusBox.textContent="Wähle zuerst eine Karte aus.";return;}
+  const c=cards.find(x=>x.id===selected);statusBox.className="status";statusBox.textContent=c.hint;
+});
+document.getElementById("solutionBtn").addEventListener("click",()=>{
+  if(!selected){statusBox.className="status";statusBox.textContent="Wähle zuerst eine Karte aus.";return;}
+  const c=cards.find(x=>x.id===selected);
+  const names=c.accepted.map(id=>spheres.find(s=>s.id===id).title).join(" oder ");
+  statusBox.className="status ok";statusBox.textContent=`Mögliche Zuordnung: ${names}.`;
+});
+document.getElementById("resetBtn").addEventListener("click",()=>{
+  if(confirm("Möchtest du diese Aufgabe neu starten?")){
+    state={solved:{},fails:0,cardFails:{}};save();selected=null;build();statusBox.className="status";statusBox.textContent="Wähle eine Karte aus.";
+  }
+});
+document.getElementById("applyMode").addEventListener("click",()=>{
+  mode=document.getElementById("mode").value;localStorage.setItem("sand_mode_v1",mode);
+  state=JSON.parse(localStorage.getItem("sand_assign_v1_"+mode)||'{"solved":{},"fails":0,"cardFails":{}}');
+  selected=null;build();statusBox.className="status";statusBox.textContent="Aufgabe geladen. Wähle eine Karte aus.";
+});
+build();
+</script>
+</body>
+</html>

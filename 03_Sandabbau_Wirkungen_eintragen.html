@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sandabbau: Wirkungen selbst formulieren</title>
+  <style>
+    :root{--ink:#1e2630;--muted:#5c6772;--bg:#f3f6f8;--panel:#fff;--ok:#167a3f;--okbg:#e7f7ee;--partial:#9a5b00;--partialbg:#fff4d6;--bad:#b3261e;--badbg:#fdecea;--focus:#0b57d0}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink)}
+    .app{max-width:1260px;margin:auto;padding:16px}
+    header,.panel{background:#fff;border-radius:16px;box-shadow:0 4px 18px rgba(20,35,50,.08)}
+    header{padding:20px;margin-bottom:16px}
+    h1{font-size:clamp(1.4rem,2.4vw,2.05rem);margin:0 0 8px}
+    p{line-height:1.45;margin:6px 0}
+    .goal{border-left:5px solid var(--focus);padding:10px 12px;background:#eef4ff;border-radius:8px;margin-top:12px}
+    .toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:14px}
+    button{border:0;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer;background:#22364a;color:#fff}
+    button.secondary{background:#e9eef3;color:#22364a}
+    button.warn{background:#7b4f00}
+    button:disabled{opacity:.45;cursor:not-allowed}
+    button:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+    .summary{margin-left:auto;font-weight:700}
+    .panel{padding:16px}
+    .notice{border-radius:10px;background:#eef1f4;padding:11px 12px;margin-bottom:12px}
+    .notice.ok{background:var(--okbg);color:#0f5d30}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .sphere{border-radius:14px;padding:11px;min-height:260px;display:flex;flex-direction:column}
+    .sphere h2{text-align:center;font-size:1rem;margin:0 0 8px}
+    .sphere p{font-size:.82rem;margin:0 0 8px;text-align:center;color:rgba(0,0,0,.68)}
+    textarea{width:100%;min-height:120px;resize:vertical;border:2px solid rgba(0,0,0,.25);border-radius:9px;padding:9px;font:inherit;line-height:1.35;background:rgba(255,255,255,.94)}
+    .feedback{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+    .fb{border-radius:8px;padding:7px 8px;font-size:.82rem;line-height:1.25;background:rgba(255,255,255,.9);border-left:5px solid #9ca7b2}
+    .fb.ok{border-left-color:var(--ok);background:var(--okbg);color:#0f5d30}
+    .fb.partial{border-left-color:#d88b00;background:var(--partialbg);color:#724500}
+    .fb.bad{border-left-color:var(--bad);background:var(--badbg);color:#8f1b16}
+    .solution{display:none;margin-top:8px;background:rgba(255,255,255,.93);border:1px dashed rgba(0,0,0,.35);border-radius:8px;padding:8px;font-size:.8rem;line-height:1.3}
+    .solution.show{display:block}
+    .legend{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 0;font-size:.82rem;color:var(--muted)}
+    .dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px}
+    footer{font-size:.78rem;color:var(--muted);text-align:center;padding:14px}
+    @media(max-width:930px){.grid{grid-template-columns:repeat(2,1fr)}.summary{margin-left:0;width:100%}}
+    @media(max-width:560px){.app{padding:10px}.grid{grid-template-columns:1fr}.sphere{min-height:220px}}
+  </style>
+</head>
+<body>
+<div class="app">
+<header>
+  <h1>Sandabbau: Wirkungen selbst formulieren</h1>
+  <p><strong>Arbeitsauftrag:</strong> Schreibe zu jeder Sphäre passende Ursachen, Folgen oder Verflechtungen des Sandabbaus. Schreibe pro Zeile eine Aussage.</p>
+  <div class="goal"><strong>Lernziel:</strong> Du kannst fachlich passende Auswirkungen des Sandabbaus selbstständig formulieren und den Sphären zuordnen.</div>
+  <div class="toolbar">
+    <button id="checkBtn">Antworten überprüfen</button>
+    <button id="hintBtn" class="secondary">Hinweis</button>
+    <button id="solutionsBtn" class="warn" disabled>Lösungen anzeigen</button>
+    <button id="resetBtn" class="secondary">Neu starten</button>
+    <div id="summary" class="summary">Noch nicht überprüft</div>
+  </div>
+  <div class="legend">
+    <span><span class="dot" style="background:#167a3f"></span>fachlich richtig</span>
+    <span><span class="dot" style="background:#d88b00"></span>teilweise passend</span>
+    <span><span class="dot" style="background:#b3261e"></span>noch nicht passend</span>
+  </div>
+</header>
+
+<section class="panel">
+  <div id="notice" class="notice">Die Auswertung akzeptiert auch sinngemässe, selbst formulierte Antworten.</div>
+  <div id="sphereGrid" class="grid"></div>
+</section>
+<footer>Inhaltliche Grundlage: Lösungsvorlage zum Wirkungsgefüge und Sandraubsyndrom.</footer>
+</div>
+
+<script>
+const spheres=[
+  {id:"biosphaere",title:"Biosphäre",color:"#74c0df",hint:"Denke an Pflanzen, Tiere, Lebensräume und natürliche Ressourcen."},
+  {id:"atmosphaere",title:"Atmosphäre",color:"#e86da6",hint:"Denke an Luft, Treibhausgase und Klima."},
+  {id:"hydrosphaere",title:"Hydrosphäre",color:"#fff184",hint:"Denke an Meere, Flüsse, Grundwasser, Salz und Sedimente."},
+  {id:"bevoelkerung",title:"Bevölkerung",color:"#97bf7c",hint:"Denke an Siedlungen, Lebensbedingungen, Einkommen und Gefährdung der Menschen."},
+  {id:"pedosphaere",title:"Pedosphäre",color:"#aaa794",hint:"Denke an Boden, Landoberfläche, Küstenabtragung und Sandentnahme."},
+  {id:"wirtschaft",title:"Wirtschaft",color:"#9b87a9",hint:"Denke an Handel, Export, Bauwirtschaft, Tourismus, Fischerei und Steuern."},
+  {id:"psychosozial",title:"Psychosoziale Sphäre",color:"#df7d5d",hint:"Denke an Gesundheit, Sicherheit, Risiken und Abhängigkeit."},
+  {id:"organisation",title:"Gesellschaftliche Organisation",color:"#72b6b5",hint:"Denke an Gesetze, Kontrolle, Korruption und illegale Strukturen."},
+  {id:"technik",title:"Wissenschaft / Technik",color:"#e4a576",hint:"Denke an Beton, Glas, Porzellan, Bau und technische Verwendung."}
+];
+
+/*
+  answers: Jede Lösung besitzt
+  - canonical: Anzeige in der Musterlösung
+  - groups: Pro Gruppe muss mindestens ein Begriff vorkommen.
+  - aliases: Formulierungen, die direkt als richtig gelten.
+  - partial: einzelne Begriffe, die für eine orange Rückmeldung reichen.
+*/
+const answerSets={
+biosphaere:[
+  {canonical:"Lebensraumverlust für Tiere und Pflanzen",groups:[["lebensraum","lebensraeume","lebensräume","gebiet","gebiete"],["tier","tiere","pflanze","pflanzen","arten"]],aliases:["lebensraeume werden zerstoert","lebensräume werden zerstört","tiere und pflanzen verlieren ihren lebensraum"],partial:["tier","pflanze","lebensraum","arten"]},
+  {canonical:"Übernutzung natürlicher Ressourcen",groups:[["uebernutzung","übernutzung","zu stark","zu viel","mehr sand"],["ressource","ressourcen","sand","vorrat","vorräte"]],aliases:["sand wird zu stark abgebaut","es wird mehr sand entnommen als sich neu bilden kann"],partial:["ressource","sandvorrat","übernutzung"]},
+  {canonical:"Zerstörung ökologisch sensibler Gebiete",groups:[["zerstoer","zerstör","schaedig","schädig"],["oekologisch","ökologisch","sensibel","gebiet","lebensraum"]],aliases:["oekologisch sensible gebiete werden geschaedigt"],partial:["gebiet","ökologisch","zerstörung"]}
+],
+atmosphaere:[
+  {canonical:"Ausstoss von Treibhausgasen durch Betonherstellung",groups:[["treibhausgas","co2","kohlendioxid","emission","ausstoss","ausstoß"],["beton","zement","herstellung","produktion"]],aliases:["betonherstellung verursacht treibhausgase","co2 aus der betonproduktion"],partial:["treibhausgas","co2","emission","beton"]},
+  {canonical:"Klimawandel",groups:[["klimawandel","klimaerwaermung","klimaerwärmung","erderwaermung","erderwärmung"]],aliases:["das klima veraendert sich"],partial:["klima"]}
+],
+hydrosphaere:[
+  {canonical:"Meeresspiegelanstieg",groups:[["meeresspiegel","meer"],["anstieg","steigt","hoeher","höher"]],aliases:["der meeresspiegel steigt"],partial:["meeresspiegel"]},
+  {canonical:"Sedimenteintrag in Gewässer",groups:[["sediment","sand","schwebstoff"],["gewaesser","gewässer","fluss","meer","wasser","eintrag","gelangt"]],aliases:["sedimente gelangen ins wasser"],partial:["sediment","gewässer"]},
+  {canonical:"Versalzung des Grundwassers",groups:[["grundwasser"],["versalzung","salz","salzig","salzwasser"]],aliases:["salzwasser gelangt ins grundwasser","das grundwasser wird salzig"],partial:["grundwasser","salz"]},
+  {canonical:"Fehlender Küstenschutz",groups:[["kueste","küste","kuestenschutz","küstenschutz"],["fehlt","fehlend","schutz","schwund"]],aliases:["die kueste ist weniger geschuetzt"],partial:["küste","küstenschutz"]}
+],
+bevoelkerung:[
+  {canonical:"Verlust von Siedlungsflächen",groups:[["siedlung","wohnflaeche","wohnfläche","dorf","landflaeche","landfläche"],["verlust","verschwind","zerstoer","zerstör","weniger"]],aliases:["menschen verlieren siedlungsflaechen"],partial:["siedlung","wohnfläche"]},
+  {canonical:"Schaffung von Einkommen",groups:[["einkommen","verdienst","geld"],["schaff","entsteh","arbeit","arbeitsplatz"]],aliases:["menschen verdienen geld durch sandabbau"],partial:["einkommen","arbeitsplatz"]},
+  {canonical:"Gefährdung der lokalen Bevölkerung",groups:[["bevoelkerung","bevölkerung","menschen","bewohner"],["gefahr","gefaehrd","gefährd","bedroh","schutz"]],aliases:["menschen an der kueste sind gefaehrdet"],partial:["bevölkerung","gefahr","menschen"]}
+],
+pedosphaere:[
+  {canonical:"Erosion oder Bodenabtrag",groups:[["erosion","bodenabtrag","abgetragen","abtragung"]],aliases:["der boden wird abgetragen"],partial:["boden","erosion"]},
+  {canonical:"Abbau und Entnahme des Sands",groups:[["sand"],["abbau","entnahme","abgebaut","entnommen"]],aliases:["sand wird aus flussbetten und straenden entnommen"],partial:["sandabbau","entnahme"]},
+  {canonical:"Küstenschwund",groups:[["kueste","küste","strand","land"],["schwund","verschwind","abtrag","kleiner","verlust"]],aliases:["die kueste wird abgetragen","straende verschwinden"],partial:["küste","strand"]},
+  {canonical:"Versalzung von Böden",groups:[["boden","boeden","böden"],["versalzung","salz","salzig"]],aliases:["die boeden werden salzig"],partial:["boden","salz"]}
+],
+wirtschaft:[
+  {canonical:"Weltweite Handelsketten",groups:[["handel","handelskette","handelsketten","import","export"],["weltweit","global","international"]],aliases:["sand wird weltweit gehandelt"],partial:["handel","export","import"]},
+  {canonical:"Beeinträchtigung des Tourismus",groups:[["tourismus","touristen"],["beeintraechtig","beeinträchtig","schaden","rueckgang","rückgang"]],aliases:["der tourismus leidet"],partial:["tourismus"]},
+  {canonical:"Beeinträchtigung der Fischerei",groups:[["fischerei","fischer","fischfang"],["beeintraechtig","beeinträchtig","schaden","rueckgang","rückgang","verlust"]],aliases:["die fischerei leidet"],partial:["fischerei","fischer"]},
+  {canonical:"Sand als Exportgut",groups:[["sand"],["export","exportgut","ausfuhr"]],aliases:["sand wird exportiert"],partial:["export"]},
+  {canonical:"Hoher Sandbedarf der Bauwirtschaft",groups:[["sand","rohstoff"],["bauwirtschaft","bauen","beton","bedarf","nachfrage"]],aliases:["die bauwirtschaft braucht sehr viel sand"],partial:["bauwirtschaft","bedarf"]},
+  {canonical:"Fehlende Steuereinnahmen durch illegalen Abbau",groups:[["steuer","steuereinnahmen","staatseinnahmen"],["fehlt","fehlend","verlust","illegal"]],aliases:["der staat verliert steuereinnahmen"],partial:["steuer","illegal"]},
+  {canonical:"Veränderung der Einkommensquellen",groups:[["einkommensquelle","einkommen","verdienst"],["veraender","veränder","wechsel","verlust"]],aliases:["menschen muessen andere einkommensquellen suchen"],partial:["einkommen"]}
+],
+psychosozial:[
+  {canonical:"Gefahr für Leib und Leben der Sandräuber",groups:[["gefahr","risiko","gefaehrd","gefährd"],["leben","leib","sandräuber","arbeiter","arbeitskraft"]],aliases:["sandarbeiter riskieren ihr leben"],partial:["gefahr","risiko","arbeiter"]},
+  {canonical:"Gesundheitsrisiken für Arbeitskräfte",groups:[["gesundheit","krank","verletz","unfall","risiko"],["arbeiter","arbeitskraft","sandräuber","menschen"]],aliases:["arbeiter koennen sich verletzen"],partial:["gesundheit","verletzung"]},
+  {canonical:"Abhängigkeit von irregulären Handelsketten",groups:[["abhaengig","abhängig","abhaengigkeit","abhängigkeit"],["handel","handelskette","irregulaer","irregulär","illegal"]],aliases:["menschen sind von illegalen handelsketten abhaengig"],partial:["abhängigkeit","illegal"]}
+],
+organisation:[
+  {canonical:"Korruption",groups:[["korruption","bestechung","bestechlich"]],aliases:["behoerden werden bestochen"],partial:["korruption","bestechung"]},
+  {canonical:"Illegaler und nicht regulierter Sandabbau",groups:[["illegal","unreguliert","nicht reguliert","ohne erlaubnis"],["sandabbau","abbau","sand"]],aliases:["sand wird ohne bewilligung abgebaut"],partial:["illegal","unreguliert"]},
+  {canonical:"Schattenwirtschaftliche Handelsketten",groups:[["schattenwirtschaft","illegal","irregulaer","irregulär"],["handel","handelskette","handelsketten"]],aliases:["der handel findet ausserhalb staatlicher regeln statt"],partial:["schattenwirtschaft","handel"]},
+  {canonical:"Fehlende staatliche Kontrolle oder Regeln",groups:[["kontrolle","gesetz","regel","bewilligung","aufsicht"],["fehlt","fehlend","schwach","keine","mangel"]],aliases:["der staat kontrolliert den sandabbau zu wenig"],partial:["kontrolle","gesetz"]}
+],
+technik:[
+  {canonical:"Bereitstellung eines Rohstoffs für Bau und Technik",groups:[["sand","rohstoff"],["bau","technik","baustoff","herstellung"]],aliases:["sand ist ein wichtiger rohstoff fuer das bauen"],partial:["rohstoff","bau"]},
+  {canonical:"Verwendung für Beton, Glas und Porzellan",groups:[["beton","glas","porzellan","produkt"],["sand","verwendung","herstellung","produziert"]],aliases:["aus sand werden beton glas und porzellan hergestellt"],partial:["beton","glas","porzellan"]},
+  {canonical:"Technische Verarbeitung des Sands",groups:[["verarbeit","herstell","produktion","verfahren"],["sand","beton","glas","porzellan"]],aliases:["sand wird technisch weiterverarbeitet"],partial:["verarbeitung","herstellung"]}
+]
+};
+
+const storageKey="sand_free_v1";
+let checkedBefore=JSON.parse(localStorage.getItem(storageKey+"_checked")||"false");
+const saved=JSON.parse(localStorage.getItem(storageKey)||"{}");
+const grid=document.getElementById("sphereGrid"),notice=document.getElementById("notice");
+
+function norm(s){
+  return s.toLowerCase()
+    .replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue").replace(/ß/g,"ss")
+    .replace(/[^a-z0-9\s]/g," ").replace(/\s+/g," ").trim();
+}
+function containsToken(text,token){
+  const t=norm(token);
+  return text.includes(t);
+}
+function evaluateLine(sphereId,line){
+  const text=norm(line);
+  const sets=answerSets[sphereId]||[];
+  for(const a of sets){
+    if((a.aliases||[]).some(x=>text.includes(norm(x)))) return {level:"ok",canonical:a.canonical,own:true};
+    const good=(a.groups||[]).every(group=>group.some(k=>containsToken(text,k)));
+    if(good) return {level:"ok",canonical:a.canonical,own:true};
+  }
+  let partialMatches=[];
+  sets.forEach(a=>{
+    if((a.partial||[]).some(k=>containsToken(text,k))) partialMatches.push(a.canonical);
+  });
+  if(partialMatches.length) return {level:"partial",canonical:partialMatches[0]};
+  return {level:"bad"};
+}
+
+function build(){
+  grid.innerHTML="";
+  spheres.forEach(s=>{
+    const box=document.createElement("div");
+    box.className="sphere";box.style.background=s.color;box.dataset.id=s.id;
+    box.innerHTML=`<h2>${s.title}</h2><p>Eine Aussage pro Zeile</p>
+      <textarea id="ta-${s.id}" aria-label="${s.title}" placeholder="Schreibe hier passende Ursachen oder Folgen ..."></textarea>
+      <div class="feedback" id="fb-${s.id}"></div>
+      <div class="solution" id="sol-${s.id}"><strong>Mögliche Lösungen:</strong><br>${answerSets[s.id].map(a=>"• "+a.canonical).join("<br>")}</div>`;
+    grid.appendChild(box);
+    const ta=box.querySelector("textarea");
+    ta.value=saved[s.id]||"";
+    ta.addEventListener("input",saveAll);
+  });
+  document.getElementById("solutionsBtn").disabled=!checkedBefore;
+}
+function saveAll(){
+  const obj={};
+  spheres.forEach(s=>obj[s.id]=document.getElementById("ta-"+s.id).value);
+  localStorage.setItem(storageKey,JSON.stringify(obj));
+}
+function checkAll(){
+  saveAll();
+  let ok=0,partial=0,bad=0,total=0,own=0;
+  spheres.forEach(s=>{
+    const fb=document.getElementById("fb-"+s.id);fb.innerHTML="";
+    const lines=document.getElementById("ta-"+s.id).value.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+    if(!lines.length){
+      const el=document.createElement("div");el.className="fb bad";el.textContent="Noch keine Aussage eingetragen.";fb.appendChild(el);bad++;total++;return;
+    }
+    lines.forEach(line=>{
+      total++;
+      const r=evaluateLine(s.id,line),el=document.createElement("div");
+      if(r.level==="ok"){
+        ok++;own++;el.className="fb ok";
+        el.textContent=`✓ „${line}“ – fachlich passend.`;
+      }else if(r.level==="partial"){
+        partial++;el.className="fb partial";
+        el.textContent=`↗ „${line}“ – richtige Richtung. Beschreibe genauer, was sich verändert.`;
+      }else{
+        bad++;el.className="fb bad";
+        el.textContent=`✗ „${line}“ – noch nicht eindeutig passend zu ${s.title}.`;
+      }
+      fb.appendChild(el);
+    });
+  });
+  checkedBefore=true;localStorage.setItem(storageKey+"_checked","true");
+  document.getElementById("solutionsBtn").disabled=false;
+  document.getElementById("summary").textContent=`${ok} richtig · ${partial} teilweise · ${bad} überarbeiten`;
+  notice.className="notice ok";
+  notice.textContent=own>0?"Gute eigene Formulierungen werden als richtig anerkannt. Prüfe orange und rote Rückmeldungen nochmals.":"Überprüfung abgeschlossen.";
+}
+document.getElementById("checkBtn").addEventListener("click",checkAll);
+document.getElementById("hintBtn").addEventListener("click",()=>{
+  const active=document.activeElement;
+  let s=null;
+  if(active&&active.tagName==="TEXTAREA")s=spheres.find(x=>active.id==="ta-"+x.id);
+  if(!s){notice.className="notice";notice.textContent="Klicke zuerst in das Eingabefeld einer Sphäre und dann auf «Hinweis».";return;}
+  notice.className="notice";notice.textContent=`Hinweis zu ${s.title}: ${s.hint}`;
+});
+document.getElementById("solutionsBtn").addEventListener("click",()=>{
+  const show=!document.querySelector(".solution.show");
+  document.querySelectorAll(".solution").forEach(el=>el.classList.toggle("show",show));
+  document.getElementById("solutionsBtn").textContent=show?"Lösungen ausblenden":"Lösungen anzeigen";
+});
+document.getElementById("resetBtn").addEventListener("click",()=>{
+  if(confirm("Möchtest du alle Eingaben löschen?")){
+    localStorage.removeItem(storageKey);localStorage.removeItem(storageKey+"_checked");checkedBefore=false;
+    document.getElementById("summary").textContent="Noch nicht überprüft";
+    notice.className="notice";notice.textContent="Die Auswertung akzeptiert auch sinngemässe, selbst formulierte Antworten.";
+    build();
+  }
+});
+build();
+</script>
+</body>
+</html>
